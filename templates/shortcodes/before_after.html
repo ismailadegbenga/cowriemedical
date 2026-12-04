@@ -1,0 +1,50 @@
+{# Before/after image slider — a draggable circular handle with a divider line.
+   Ported from https://codepen.io/nosurprisethere/pen/xrXjYV (uses a little JS).
+
+   Two images are stacked; the "before" image (left) sits in a clipping layer whose
+   width the handle controls, revealing the "after" image underneath. Both images are
+   resized to the SAME dimensions (op="fill") so they line up pixel-for-pixel.
+
+   Styles ship in the theme's main.css (sass/_before-after.scss); behaviour is in
+   static/js/before_after.js, loaded on demand by this shortcode. (The JS can't be
+   inlined here: Zola re-runs shortcode output through Markdown, which mangles an
+   inline <script>.)
+
+   Paths follow the `image` shortcode convention:
+     "/foo.jpg" → external (searched in /, /static, /content, /public)
+     "foo.jpg"  → colocated next to the post's index.md (requires `page`)
+
+   Options:
+     start        opening split, 0-100 (% of the width). Default 50.
+     label_before / label_after   text shown over each image (the "before" image is
+                  on the left, the "after" image on the right). Default none.
+     width        DISPLAY width in px (default 800). The slider renders at
+                  min(100%, width) — lower it to show a smaller slider. Images are
+                  generated at 2x this for sharpness; no resolution knob needed.
+     ratio        aspect ratio as "W/H" or "W:H" (e.g. "16/9", "3/2"). Crops both
+                  images to that shape. Default "" = the before image's own shape
+                  (no cropping).
+
+   Usage:
+     {{< before_after before="old.jpg" after="new.jpg" page label_before="Old" label_after="New" />}}
+     {{< before_after before="/img/old.jpg" after="/img/new.jpg" ratio="16/9" width={500} start={35} />}} #}
+{% component before_after(before, after, page = {}, width = 800, ratio = "", start = 50, alt_before = "Before", alt_after = "After", label_before = "", label_after = "") %}
+{%- if before is starting_with(pat="/") -%}{%- set bpath = before -%}{%- elif page.colocated_path -%}{%- set bpath = page.colocated_path ~ before -%}{%- else -%}{{ throw(message="before_after: `" ~ before ~ "` is a local image — pass `page`, or use a leading / for a static image.") }}{%- endif -%}
+{%- if after is starting_with(pat="/") -%}{%- set apath = after -%}{%- elif page.colocated_path -%}{%- set apath = page.colocated_path ~ after -%}{%- else -%}{{ throw(message="before_after: `" ~ after ~ "` is a local image — pass `page`, or use a leading / for a static image.") }}{%- endif -%}
+{# `width` is the DISPLAY width; images are generated at 2x for sharpness, but
+   capped at the source width so we never upscale.
+   Shape: `ratio` ("W/H" or "W:H") crops both images to that aspect; otherwise the
+   before image's own proportions are used (no crop). #}
+{%- set meta = get_image_metadata(path=bpath) -%}
+{%- set res_width = width * 2 -%}
+{%- if res_width > meta.width -%}{%- set res_width = meta.width -%}{%- endif -%}
+{%- if ratio -%}{%- set rr = ratio | replace(from=":", to="/") | split(pat="/") -%}{%- set res_height = (res_width * (rr[1] | int) / (rr[0] | int)) | round | int -%}{%- else -%}{%- set res_height = (res_width * meta.height / meta.width) | round | int -%}{%- endif -%}
+{%- set bimg = resize_image(path=bpath, width=res_width, height=res_height, op="fill") -%}
+{%- set aimg = resize_image(path=apath, width=res_width, height=res_height, op="fill") -%}
+<div class="ba-slider" style="aspect-ratio: {{ res_width }} / {{ res_height }}; width: min(100%, {{ width }}px);" data-ba-start="{{ start }}">
+<div class="ba-after"><img class="ba-img" src="{{ aimg.url }}" alt="{{ alt_after }}" draggable="false">{% if label_after %}<span class="ba-label ba-label-after">{{ label_after }}</span>{% endif %}</div>
+<div class="ba-before"><img class="ba-img" src="{{ bimg.url }}" alt="{{ alt_before }}" draggable="false">{% if label_before %}<span class="ba-label ba-label-before">{{ label_before }}</span>{% endif %}</div>
+<div class="ba-scroller" role="slider" aria-label="Reveal before/after" tabindex="0"><svg class="ba-scroller__thumb" xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100" aria-hidden="true"><polygon points="0 50 37 68 37 32 0 50" style="fill:var(--color-accent)"/><polygon points="100 50 64 32 64 68 100 50" style="fill:var(--color-accent)"/></svg></div>
+</div>
+<script src="{{ get_url(path='js/before_after.js') | safe }}"></script>
+{% endcomponent before_after %}

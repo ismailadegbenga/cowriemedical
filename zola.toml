@@ -1,0 +1,65 @@
+# The URL the site will be built for
+base_url = "https://www.cowriemedical.com"
+title = "Cowrie Medical Services - Innovating in healthcare"
+description = "Experts in medical diagnostics and imaging."
+
+# Whether to automatically compile all Sass files in the sass directory
+compile_sass = true
+
+# Whether to build a search index to be used later on by a JavaScript library
+build_search_index = true
+
+theme = "volks-typo"
+
+# Site-wide feed off; the blog section emits a blog-only feed at /blog/rss.xml.
+generate_feeds = false
+feed_filenames = ["rss.xml"]
+
+# Optionally set "paginate_by = 10" to set the number of items per page
+# name = "categories", feed = true, paginate_by = 10
+# name = "tags", feed = true, paginate_by = 10
+taxonomies = [
+  { name = "categories", feed = true, paginate_by = 10 },
+  { name = "tags", feed = true },
+]
+
+[markdown]
+
+[markdown.highlighting]
+theme = "nord"
+
+[extra]
+# Put all your custom variables here
+main_menu = [
+  { name = "Home", url = "/" },
+  { name = "Services", url = "/services" },
+  { name = "Blog", url = "/blog" },
+  { name = "Categories", url = "/categories" },
+  { name = "About Us", url = "/about" },
+]
+
+# Favicon path (in `static/`). Defaults to the bundled `favicon.svg`
+favicon = "favicon.png"
+
+# Header logo image path (in `static/`)
+logo = "site-title.svg"
+
+# Repo URL for the header repository button. Omit to hide the button
+repo_url = false
+# Repo label default is "Star"
+repo_label = "Star"
+# Bundled icon name (`github`, `gitlab`, `codeberg`) default `gitlab`
+repo_icon = "gitlab"
+
+author_name = "Dr. Ismail Adegbenga"
+author_bio = "Radiologist"
+author_avatar = "/images/avatar.jpg"   # optional
+
+# Social links (footer, About author bio, Contact). `icon` is a bundled icon in
+# static/icons/ (github, gitlab, codeberg, x, instagram, linkedin, mastodon,
+# email) or a custom path like "/icons/gitea.svg".
+social_links = [
+  { name = "X", icon = "X", url = "https://x.com/cowriemedical/" },
+  { name = "Mastodon", icon = "mastodon", url = "https://fosstodon.org/@cowriemedical" },
+  { name = "Email",    icon = "email",    url = "mailto:info@cowriemedical.com" },
+]

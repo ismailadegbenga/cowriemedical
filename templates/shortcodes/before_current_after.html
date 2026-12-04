@@ -1,0 +1,52 @@
+{# Before/current/after image slider — three stacked images, two draggable
+   handles. Reveals left→right as before | current | after. A sibling of the
+   `before_after` shortcode (see sass/_before-current-after.scss and
+   static/js/before_current_after.js).
+
+   The before handle can never pass the current handle, so `start` (the before
+   split) is always <= `start_current` (the current split); values are clamped.
+
+   Paths follow the `image` shortcode convention:
+     "/foo.jpg" → external (searched in /, /static, /content, /public)
+     "foo.jpg"  → colocated next to the post's index.md (requires `page`)
+
+   Options:
+     start          before split, 0-100 (% from the left). Default 33.
+     start_current  current split, 0-100. The "location of the additional slider".
+                    Default 66. Clamped to be >= start.
+     width          DISPLAY width in px (default 800); slider renders at
+                    min(100%, width). Images are generated at 2x for sharpness.
+     ratio          aspect ratio "W/H" or "W:H" (e.g. "16/9"). Crops all three
+                    images to it. Default "" = the before image's own shape.
+     label_before / label_current / label_after   text over each region.
+     alt_before / alt_current / alt_after          alt text per image.
+
+   Usage:
+     {{< before_current_after before="old.jpg" current="mid.jpg" after="new.jpg" page
+        label_before="2019" label_current="2022" label_after="2026" />}} #}
+{% component before_current_after(before, current, after, page = {}, width = 800, ratio = "", start = 33, start_current = 66, alt_before = "Before", alt_current = "Current", alt_after = "After", label_before = "", label_current = "", label_after = "") %}
+{%- if before is starting_with(pat="/") -%}{%- set bpath = before -%}{%- elif page.colocated_path -%}{%- set bpath = page.colocated_path ~ before -%}{%- else -%}{{ throw(message="before_current_after: `" ~ before ~ "` is a local image — pass `page`, or use a leading / for a static image.") }}{%- endif -%}
+{%- if current is starting_with(pat="/") -%}{%- set cpath = current -%}{%- elif page.colocated_path -%}{%- set cpath = page.colocated_path ~ current -%}{%- else -%}{{ throw(message="before_current_after: `" ~ current ~ "` is a local image — pass `page`, or use a leading / for a static image.") }}{%- endif -%}
+{%- if after is starting_with(pat="/") -%}{%- set apath = after -%}{%- elif page.colocated_path -%}{%- set apath = page.colocated_path ~ after -%}{%- else -%}{{ throw(message="before_current_after: `" ~ after ~ "` is a local image — pass `page`, or use a leading / for a static image.") }}{%- endif -%}
+{# `width` is the DISPLAY width; images render at 2x (capped at the source width).
+   `ratio` crops all three to a fixed aspect; otherwise the before image's shape. #}
+{%- set meta = get_image_metadata(path=bpath) -%}
+{%- set res_width = width * 2 -%}
+{%- if res_width > meta.width -%}{%- set res_width = meta.width -%}{%- endif -%}
+{%- if ratio -%}{%- set rr = ratio | replace(from=":", to="/") | split(pat="/") -%}{%- set res_height = (res_width * (rr[1] | int) / (rr[0] | int)) | round | int -%}{%- else -%}{%- set res_height = (res_width * meta.height / meta.width) | round | int -%}{%- endif -%}
+{%- set bimg = resize_image(path=bpath, width=res_width, height=res_height, op="fill") -%}
+{%- set cimg = resize_image(path=cpath, width=res_width, height=res_height, op="fill") -%}
+{%- set aimg = resize_image(path=apath, width=res_width, height=res_height, op="fill") -%}
+{# Clamp so the before split never exceeds the current split. #}
+{%- set before_pct = start -%}
+{%- set current_pct = start_current -%}
+{%- if before_pct > current_pct -%}{%- set before_pct = current_pct -%}{%- endif -%}
+<div class="bca-slider" style="aspect-ratio: {{ res_width }} / {{ res_height }}; width: min(100%, {{ width }}px);" data-bca-before="{{ before_pct / 100 }}" data-bca-current="{{ current_pct / 100 }}">
+<div class="bca-after"><img class="bca-img" src="{{ aimg.url }}" alt="{{ alt_after }}" draggable="false">{% if label_after %}<span class="bca-label bca-label-after">{{ label_after }}</span>{% endif %}</div>
+<div class="bca-current"><img class="bca-img" src="{{ cimg.url }}" alt="{{ alt_current }}" draggable="false">{% if label_current %}<span class="bca-label bca-label-current">{{ label_current }}</span>{% endif %}</div>
+<div class="bca-before"><img class="bca-img" src="{{ bimg.url }}" alt="{{ alt_before }}" draggable="false">{% if label_before %}<span class="bca-label bca-label-before">{{ label_before }}</span>{% endif %}</div>
+<div class="bca-scroller bca-scroller-before" role="slider" aria-label="Reveal before/current" tabindex="0"><svg class="bca-scroller__thumb" xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100" aria-hidden="true"><polygon points="0 50 37 68 37 32 0 50" style="fill:var(--color-accent)"/><polygon points="100 50 64 32 64 68 100 50" style="fill:var(--color-accent)"/></svg></div>
+<div class="bca-scroller bca-scroller-current" role="slider" aria-label="Reveal current/after" tabindex="0"><svg class="bca-scroller__thumb" xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100" aria-hidden="true"><polygon points="0 50 37 68 37 32 0 50" style="fill:var(--color-accent)"/><polygon points="100 50 64 32 64 68 100 50" style="fill:var(--color-accent)"/></svg></div>
+</div>
+<script src="{{ get_url(path='js/before_current_after.js') | safe }}"></script>
+{% endcomponent before_current_after %}

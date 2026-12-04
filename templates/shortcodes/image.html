@@ -1,0 +1,42 @@
+{# Resize an image at build time and emit it.
+
+   Plain <img> by default; wrapped in <figure> with a <figcaption> when you pass
+   a `caption` (or `figure={true}` for a caption-less figure).
+
+   Path convention:
+     "/foo.png"  → EXTERNAL: resolved by resize_image() in /, /static, /content, /public
+     "foo.png"   → LOCAL: colocated next to the post's index.md (requires `page`)
+
+   Sizing args mirror Zola's resize_image(): width, height, op, format.
+   `align`: left, center, or right. Defaults to `left` for a plain image (like a
+   raw markdown image) and `center` for a figure (caption/figure).
+
+   Usage:
+     {{< image path="photo.jpg" page width={800} alt="…" />}}                     (local, plain img)
+     {{< image path="/img/photo.jpg" width={800} align="center" alt="…" />}}       (static/, centered)
+     {{< image path="photo.jpg" page width={800} caption="A caption." alt="…" />}} (figure + caption) #}
+{% component image(path, page = {}, width = 0, height = 0, op = "fit_width", format = "auto", alt = "", align = "", caption = "", figure = false) %}
+{%- set is_figure = caption or figure -%}
+{%- if align == "" -%}{%- set align = "center" if is_figure else "left" -%}{%- endif -%}
+{%- if align not in ["left", "center", "right"] -%}
+{{ throw(message="image: align=" ~ '"' ~ align ~ '"' ~ " is invalid — use \"left\", \"center\", or \"right\".") }}
+{%- endif -%}
+{%- if path is starting_with(pat="/") -%}
+{%- set src = path -%}
+{%- elif page.colocated_path -%}
+{%- set src = page.colocated_path ~ path -%}
+{%- else -%}
+{{ throw(message="image: `" ~ path ~ "` is a LOCAL image, so you must pass `page` and the post must be a page bundle (index.md in its own folder). Fix the call to: {{< image path=" ~ '"' ~ path ~ '"' ~ " page … />}} — or, for an image in static/, use a leading slash: path=" ~ '"/' ~ path ~ '"' ~ ".") }}
+{%- endif -%}
+{% set img = resize_image(path=src, width=width, height=height, op=op, format=format) %}
+{%- if is_figure -%}
+<figure class="post-figure post-figure--{{ align }}">
+  <img src="{{ img.url }}" width="{{ img.width }}" height="{{ img.height }}" alt="{{ alt }}" />
+  {%- if caption %}
+  <figcaption>{{ caption }}</figcaption>
+  {%- endif %}
+</figure>
+{%- else -%}
+<img class="img-align-{{ align }}" src="{{ img.url }}" width="{{ img.width }}" height="{{ img.height }}" alt="{{ alt }}" />
+{%- endif -%}
+{% endcomponent image %}
